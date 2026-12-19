@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>NIGHTFALL VR</title>
+<script src="https://aframe.io/releases/1.7.0/aframe.min.js"></script>
+<script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#050509;color:#f4edf0;font-family:Arial,sans-serif}
+#ui{position:fixed;z-index:20;inset:0;display:grid;place-items:center;background:radial-gradient(ellipse at center,#291016 0,#09070b 65%,#030306 100%);padding:16px;overflow:auto}
+.panel{width:min(720px,96vw);max-height:94vh;overflow:auto;background:rgba(13,10,15,.96);border:1px solid #7d2734;border-radius:18px;padding:24px;box-shadow:0 0 55px #a20d2630}
+h1{margin:0;color:#ff4c59;letter-spacing:5px;font-size:clamp(30px,6vw,52px);text-align:center}
+.sub{text-align:center;color:#d8bfc5;margin:8px 0 20px}.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+button,input{font:inherit;border-radius:9px;padding:13px;border:1px solid #65313a}
+button{background:#a91f30;color:white;font-weight:bold;cursor:pointer}button.secondary{background:#24212a}button:disabled{opacity:.45;cursor:not-allowed}
+input{width:100%;background:#08080d;color:white;margin:5px 0 10px}
+label{font-size:13px;color:#d9c4c8}.wide{width:100%;margin-top:8px}
+.card{background:#17131a;border:1px solid #39252c;border-radius:12px;padding:14px;margin:10px 0}
+.small{font-size:12px;color:#b9aab0;line-height:1.45}.status{color:#8cffaa;min-height:20px;margin-top:8px}
+#hud{display:none;position:fixed;z-index:10;top:10px;left:10px;right:10px;pointer-events:none;text-shadow:0 2px 5px #000;font-weight:bold}
+#hud .pill{display:inline-block;background:#09090dcc;border:1px solid #73313b;border-radius:8px;padding:8px 11px;margin:3px}
+#hint{position:fixed;z-index:11;bottom:12px;left:50%;transform:translateX(-50%);background:#09090dcc;padding:8px 12px;border-radius:8px;font-size:12px;display:none;text-align:center}
+#flash{position:fixed;z-index:12;inset:0;pointer-events:none;background:#f00018;opacity:0}
+@media(max-width:560px){.grid{grid-template-columns:1fr}.panel{padding:17px}}
+</style></head>
+<body>
+<div id="ui"><div class="panel">
+<h1>NIGHTFALL VR</h1><div class="sub">THE FACILITY • MULTIPLAYER HORROR SURVIVAL</div>
+<div class="card"><b>HOW TO PLAY</b><p class="small">Survivors: stay alive for five minutes or reach the green exit. Monsters: hunt every survivor before time runs out. Monster count is randomly chosen as 1 or 2 each round. Up to 10 players per room.</p><p class="small">PC: WASD + mouse. Quest: open this HTTPS page in Meta Quest Browser, enter the facility, then use the headset's Enter VR button. Use the left thumbstick to move.</p></div>
+<div class="grid">
+<div class="card"><b>HOST A ROOM</b><p class="small">Create a room and share your room ID with friends.</p><button id="host" class="wide">CREATE ROOM</button><div id="roomid" class="small"></div><button id="start" class="wide secondary" disabled>START ROUND (HOST)</button></div>
+<div class="card"><b>JOIN A ROOM</b><label for="joinid">ROOM ID</label><input id="joinid" placeholder="Paste host room ID"><button id="join" class="wide">JOIN ROOM</button><div class="small">The host must keep their game open. Peer-to-peer connections can depend on network/firewall settings.</div></div>
+</div>
+<div class="card"><b>PLAYER</b><div id="players" class="small">Not connected to a room.</div><div id="status" class="status">Create a room or join a friend's room.</div></div>
+<button id="solo" class="wide secondary">PRACTICE ALONE (LOCAL TEST)</button>
+<div class="small" style="text-align:center;margin-top:12px">Free browser prototype • No purchase required • Online rooms use PeerJS public signaling and direct peer connections.</div>
+</div></div>
+<div id="hud"><span class="pill" id="role">SURVIVOR</span><span class="pill" id="timer">05:00</span><span class="pill" id="count">PLAYERS: 1/10</span><span class="pill" id="objective">Find the exit or survive.</span></div>
+<div id="hint">WASD + mouse • Quest: left thumbstick to move • B / ESC to leave VR</div><div id="flash"></div>
+<a-scene id="scene" embedded background="color:#03040a" renderer="colorManagement:true;antialias:true" vr-mode-ui="enabled:true" loading-screen="enabled:false">
+<a-entity light="type:ambient;color:#7c8299;intensity:.32"></a-entity><a-entity light="type:directional;color:#68718a;intensity:.28" position="-3 8 4"></a-entity>
+<!-- facility shell -->
+<a-box position="0 -.18 0" width="24" height=".35" depth="30" color="#25252b"></a-box><a-box position="0 4.3 0" width="24" height=".25" depth="30" color="#0b0b11"></a-box>
+<a-box position="0 2 -15" width="24" height="4.5" depth=".4" color="#29272e"></a-box><a-box position="0 2 15" width="24" height="4.5" depth=".4" color="#29272e"></a-box>
+<a-box position="-12 2 0" width=".4" height="4.5" depth="30" color="#29272e"></a-box><a-box position="12 2 0" width=".4" height="4.5" depth="30" color="#29272e"></a-box>
+<!-- partitions and cover -->
+<a-box position="-6 1.6 -5" width=".35" height="3.2" depth="13" color="#34333b"></a-box><a-box position="1 1.6 -8" width="13" height="3.2" depth=".35" color="#34333b"></a-box>
+<a-box position="6 1.6 1" width=".35" height="3.2" depth="11" color="#34333b"></a-box><a-box position="-2 1.6 5" width="11" height="3.2" depth=".35" color="#34333b"></a-box>
+<a-box position="-9 .9 -10" width="2" height="1.8" depth="2" color="#424149"></a-box><a-box position="8 .9 -5" width="2.2" height="1.8" depth="2.2" color="#424149"></a-box><a-box position="3 .9 10" width="2.3" height="1.8" depth="1.8" color="#424149"></a-box>
+<!-- lights -->
+<a-entity position="0 3.3 -12" light="type:point;color:#ff142d;intensity:2;distance:15" animation="property:light.intensity;from:.35;to:2.2;dur:850;dir:alternate;loop:true"></a-entity>
+<a-entity position="-8 3.1 3" light="type:point;color:#ffb84a;intensity:1.1;distance:9"></a-entity>
+<a-entity position="8 3.1 -9" light="type:point;color:#ff142d;intensity:1.3;distance:10"></a-entity>
+<!-- exit -->
+<a-box position="0 1.5 14.55" width="2.8" height="3" depth=".2" color="#14532d"></a-box><a-text value="EXIT" align="center" color="#8dffad" width="5" position="0 2 14.38"></a-text>
+<a-entity id="actors"></a-entity>
+<a-entity id="rig" position="0 0 10"><a-camera id="camera" position="0 1.6 0" wasd-controls="acceleration:20" look-controls="pointerLockEnabled:true"></a-camera><a-entity id="leftHand" laser-controls="hand:left"></a-entity><a-entity id="rightHand" laser-controls="hand:right"></a-entity></a-entity>
+</a-scene>
+<script>
+const $=id=>document.getElementById(id);
+let peer=null, host=false, solo=false, roomId="", conns=new Map(), myId="", players={}, round=null, started=false, lastSend=0, lastHostTick=0;
+const scene=$("scene"), rig=$("rig"), actors=$("actors");
+function status(t){$("status").textContent=t}
+function updateList(){let list=Object.values(players);$("players").textContent=list.length?list.map(p=>(p.id===myId?"YOU":p.name)+" — "+(p.role||"waiting")+(p.alive===false?" (out)":"")).join(" | "):"Waiting for players...";$("count").textContent="PLAYERS: "+list.length+"/10"}
+function makeId(){return "P"+Math.random().toString(36).slice(2,7).toUpperCase()}
+function pos(){let v=new THREE.Vector3();$("camera").object3D.getWorldPosition(v);return {x:v.x,y:v.y,z:v.z,ry:$("camera").object3D.rotation.y}}
+function sendHost(msg){for(const c of conns.values())if(c.open)c.send(msg)}
+function sendToHost(msg){if(host){handleHostMessage(myId,msg);return}if(window.hostConn&&window.hostConn.open)window.hostConn.send(msg)}
+function addPeerPlayer(p){players[p.id]=p;updateList();renderActors()}
+function renderActors(){actors.innerHTML="";for(const p of Object.values(players)){if(p.id===myId)continue;let e=document.createElement("a-entity");e.setAttribute("id","actor_"+p.id);e.setAttribute("position",`${p.x||0} 0 ${p.z||0}`);let color=p.role==="monster"?"#8e101c":"#31516d";let body=document.createElement("a-box");body.setAttribute("position","0 0.85 0");body.setAttribute("width",".55");body.setAttribute("height","1.5");body.setAttribute("depth",".4");body.setAttribute("color",color);e.appendChild(body);let head=document.createElement("a-sphere");head.setAttribute("position","0 1.72 0");head.setAttribute("radius",".28");head.setAttribute("color",p.role==="monster"?"#18070a":"#aab8c8");e.appendChild(head);let eyes=document.createElement("a-sphere");eyes.setAttribute("position","0 1.78 -.25");eyes.setAttribute("radius",".07");eyes.setAttribute("color","#ff2020");e.appendChild(eyes);actors.appendChild(e)}}
+function updateActors(){for(const p of Object.values(players)){let e=document.getElementById("actor_"+p.id);if(e)e.setAttribute("position",`${p.x||0} 0 ${p.z||0}`)}}
+function makeMonsterModel(){let old=document.getElementById("myMonster");if(old)old.remove();let type=players[myId]?.monsterType;if(!type)return;let e=document.createElement("a-entity");e.id="myMonster";let body=document.createElement("a-box");body.setAttribute("position","0 1 0");body.setAttribute("width",type==="Robot"?.9:.62);body.setAttribute("height",1.8);body.setAttribute("depth",.55);body.setAttribute("color",type==="Robot"?"#555b64":"#241019");e.appendChild(body);for(let x of [-.23,.23]){let eye=document.createElement("a-sphere");eye.setAttribute("position",`${x} 1.38 -.3`);eye.setAttribute("radius",".1");eye.setAttribute("color","#ff101e");eye.setAttribute("material","emissive:#ff0010;emissiveIntensity:2");e.appendChild(eye)}rig.appendChild(e)}
+function setRoleUI(){let p=players[myId]||{};$("role").textContent=p.role==="monster"?(p.monsterType.toUpperCase()+" MONSTER"):"SURVIVOR";$("objective").textContent=p.role==="monster"?"Hunt every survivor!":"Reach the green exit or survive.";makeMonsterModel()}
+function enterGame(){ $("ui").style.display="none";$("hud").style.display="block";$("hint").style.display="block"; }
+function setRound(r){round=r;started=true;for(let id in r.roles){if(players[id])Object.assign(players[id],r.roles[id])}setRoleUI();updateList();enterGame();status("Round started!");}
+function finish(msg){started=false;$("ui").style.display="grid";$("hud").style.display="none";$("hint").style.display="none";status(msg);$("start").disabled=!host}
+function handleHostMessage(id,m){if(m.type==="hello"){if(Object.keys(players).length>=10){let c=conns.get(id);if(c)c.send({type:"full"});return}players[id]={id,name:m.name||"Player",x:0,z:10,role:"waiting",alive:true};sendHost({type:"roster",players});updateList();sendHost({type:"state",players,round});}
+if(m.type==="move"&&players[id]){Object.assign(players[id],m.pos);players[id].alive=m.alive!==false;sendHost({type:"positions",players});}
+if(m.type==="escape"&&players[id]){players[id].alive=false;players[id].escaped=true;sendHost({type:"positions",players});}
+}
+function hostStart(){let ids=Object.keys(players);if(!ids.includes(myId))ids.unshift(myId);let monsterCount=Math.random()<.5?1:2;monsterCount=Math.min(monsterCount,ids.length);let shuffled=[...ids].sort(()=>Math.random()-.5),roles={};shuffled.forEach((id,i)=>roles[id]=i<monsterCount?{role:"monster",monsterType:Math.random()<.5?"Robot":"Sprinter",alive:true}:{role:"survivor",alive:true});round={ends:Date.now()+300000,roles,monsterCount};setRound({ends:Date.now()+300000,roles,monsterCount});sendHost({type:"round",round});}
+$("host").onclick=()=>{if(peer)return;host=true;peer=new Peer();status("Connecting to free peer network...");peer.on("open",id=>{myId=id;roomId=id;$("roomid").textContent="ROOM ID: "+id+" (share this with friends)";players[myId]={id:myId,name:"Host",x:0,z:10,role:"waiting",alive:true};$("start").disabled=false;updateList();status("Room ready. Share the room ID.");});peer.on("connection",c=>{if(Object.keys(players).length>=10){c.on("open",()=>c.send({type:"full"}));return}conns.set(c.peer,c);c.on("data",m=>handleHostMessage(c.peer,m));c.on("open",()=>{});c.on("close",()=>{delete players[c.peer];conns.delete(c.peer);sendHost({type:"roster",players});updateList()})});peer.on("error",e=>status("Network error: "+e.type+". Try again or use a different network."));};
+$("join").onclick=()=>{let id=$("joinid").value.trim();if(!id)return status("Paste the host room ID first.");if(peer)return;host=false;peer=new Peer();status("Connecting to room...");peer.on("open",()=>{let c=peer.connect(id,{reliable:true});window.hostConn=c;c.on("open",()=>{myId=peer.id;c.send({type:"hello",name:"Player"});status("Connected! Waiting for host to start.");});c.on("data",m=>{if(m.type==="full")return status("Room is full (10 players max).");if(m.type==="roster"){players=m.players;updateList()}if(m.type==="state"){players=m.players||players;if(m.round)setRound(m.round);updateList()}if(m.type==="round")setRound(m.round);if(m.type==="positions"){players=m.players;updateActors();updateList()}if(m.type==="end")finish(m.message)});c.on("close",()=>status("Disconnected from host."));});peer.on("error",e=>status("Could not connect: "+e.type+". Check the room ID and network."));};
+$("start").onclick=()=>{if(!host)return;hostStart()};
+$("solo").onclick=()=>{solo=true;host=true;myId="LOCAL";players={[myId]:{id:myId,name:"You",role:"survivor",alive:true,x:0,z:10}};let fake={ends:Date.now()+300000,roles:{[myId]:{role:"survivor",alive:true}},monsterCount:0};setRound(fake);status("Practice mode. This is local only; no other players.");};
+function tick(){if(!started)return;let now=Date.now();if(host){if(now-lastHostTick>250){lastHostTick=now;let alive=Object.values(players).filter(p=>p.role==="survivor"&&p.alive&&!p.escaped);let monsters=Object.values(players).filter(p=>p.role==="monster"&&p.alive);for(let m of monsters)for(let s of alive){let d=Math.hypot((m.x||0)-(s.x||0),(m.z||0)-(s.z||0));if(d<1.55){s.alive=false;$("flash").style.opacity=".5";setTimeout(()=>$("flash").style.opacity="0",180)}}let remain=Object.values(players).filter(p=>p.role==="survivor"&&p.alive&&!p.escaped).length;let escaped=Object.values(players).filter(p=>p.role==="survivor"&&p.escaped).length;let total=Object.values(players).filter(p=>p.role==="survivor").length;if(remain===0&&total>0){sendHost({type:"end",message:"MONSTERS WIN — no survivors remain."});finish("MONSTERS WIN — no survivors remain.");return}if(escaped>0&&escaped===total){sendHost({type:"end",message:"SURVIVORS ESCAPED!"});finish("SURVIVORS ESCAPED!");return}sendHost({type:"positions",players})}}
+let secs=Math.max(0,Math.ceil((round.ends-now)/1000));$("timer").textContent=String(Math.floor(secs/60)).padStart(2,"0")+":"+String(secs%60).padStart(2,"0");if(secs===0){if(host){let surv=Object.values(players).some(p=>p.role==="survivor"&&p.alive&&!p.escaped);let msg=surv?"SURVIVORS WIN — TIME RAN OUT!":"MONSTERS WIN!";sendHost({type:"end",message:msg});finish(msg)}return}
+let p=players[myId];if(p){let q=pos();p.x=q.x;p.z=q.z;p.ry=q.ry;if(host){if(now-lastSend>100){lastSend=now;sendHost({type:"positions",players})}}else if(now-lastSend>100){lastSend=now;sendToHost({type:"move",pos:q,alive:p.alive})}}
+let me=players[myId];if(me&&me.role==="survivor"&&Math.hypot(pos().x,pos().z-14)<2){me.alive=false;me.escaped=true;if(host){sendHost({type:"positions",players});if(Object.values(players).filter(p=>p.role==="survivor").every(p=>p.escaped||!p.alive))finish("SURVIVORS ESCAPED!")}else sendToHost({type:"escape"})}
+if(me&&me.role==="monster"){let model=document.getElementById("myMonster");if(model){model.setAttribute("position","0 0 0");model.setAttribute("rotation",`0 ${pos().ry*180/Math.PI} 0`)}}
+if(host)updateActors();
+requestAnimationFrame(tick)}
+function startTick(){requestAnimationFrame(tick)}
+scene.addEventListener("loaded",()=>{[$("leftHand"),$("rightHand")].forEach(r=>{r.addEventListener("thumbstickmoved",e=>{let d=e.detail;let yaw=rig.object3D.rotation.y;let speed=.12;let x=d.x||0,y=d.y||0;rig.object3D.position.x+=Math.cos(yaw)*x*speed+Math.sin(yaw)*y*speed;rig.object3D.position.z+=-Math.sin(yaw)*x*speed+Math.cos(yaw)*y*speed;});});});
+$("play")?.addEventListener("click",()=>{});
+document.addEventListener("keydown",e=>{if(e.key==="Escape"&&started)finish("You left the round.")});
+const oldSetRound=setRound;setRound=function(r){oldSetRound(r);startTick()};
+</script>
+</body></html>
